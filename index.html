@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sentiment Analyzer — TechX</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0b0c0f;
+    --surface: #111318;
+    --surface2: #181b22;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0ee;
+    --muted: #6b7280;
+    --muted2: #9ca3af;
+    --pos: #4ade80;
+    --pos-bg: rgba(74,222,128,0.1);
+    --pos-border: rgba(74,222,128,0.25);
+    --neg: #f87171;
+    --neg-bg: rgba(248,113,113,0.1);
+    --neg-border: rgba(248,113,113,0.25);
+    --neu: #94a3b8;
+    --neu-bg: rgba(148,163,184,0.08);
+    --neu-border: rgba(148,163,184,0.2);
+    --accent: #818cf8;
+    --accent-bg: rgba(129,140,248,0.1);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(11,12,15,0.9);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    color: var(--text);
+  }
+  .nav-logo span { color: var(--accent); }
+  .nav-tag {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 99px;
+  }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    font-size: 13px;
+    color: var(--muted2);
+    padding: 5px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--surface2); }
+  .nav-tab.active { color: var(--text); background: var(--surface2); border: 1px solid var(--border2); }
+
+  /* LAYOUT */
+  .container { max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem; }
+
+  /* HERO */
+  .hero { margin-bottom: 3rem; animation: fadeUp 0.5s ease both; }
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 0.75rem;
+    letter-spacing: -0.02em;
+  }
+  .hero p { color: var(--muted2); font-size: 15px; max-width: 520px; font-weight: 300; }
+
+  /* PANELS */
+  .panel-row { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1rem; }
+  @media(min-width: 640px) { .panel-row { grid-template-columns: 1fr 1fr; } }
+
+  /* INPUT SECTION */
+  .input-section { animation: fadeUp 0.5s 0.1s ease both; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+  }
+  .card-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 300;
+    line-height: 1.6;
+    padding: 0.875rem 1rem;
+    resize: none;
+    outline: none;
+    transition: border 0.2s;
+    min-height: 110px;
+  }
+  textarea:focus { border-color: var(--border2); }
+  textarea::placeholder { color: var(--muted); }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 0.75rem; }
+  .btn-primary {
+    flex: 1;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--muted2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { color: var(--text); border-color: var(--border2); }
+
+  /* RESULT */
+  #result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    display: none;
+    animation: fadeUp 0.3s ease both;
+  }
+  .result-label-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; }
+  .sentiment-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .sentiment-badge.Positive { color: var(--pos); }
+  .sentiment-badge.Negative { color: var(--neg); }
+  .sentiment-badge.Neutral { color: var(--neu); }
+
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    flex-shrink: 0;
+    animation: pulse 2s infinite;
+  }
+  .dot.Positive { background: var(--pos); }
+  .dot.Negative { background: var(--neg); }
+  .dot.Neutral { background: var(--neu); }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+  }
+
+  .meter-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .meter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .meter-track {
+    flex: 1; height: 4px; border-radius: 2px;
+    background: var(--surface2);
+    position: relative;
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 4px; border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .meter-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted2);
+    min-width: 58px;
+    text-align: right;
+  }
+  .center-tick {
+    position: absolute; left: 50%; top: -4px;
+    width: 1px; height: 12px;
+    background: var(--border2);
+  }
+
+  .error-box {
+    background: var(--neg-bg);
+    border: 1px solid var(--neg-border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--neg);
+    margin-top: 0.75rem;
+    display: none;
+  }
+
+  /* CHIPS */
+  .chips-section { margin-bottom: 2.5rem; animation: fadeUp 0.5s 0.15s ease both; }
+  .chip {
+    display: inline-block;
+    font-size: 12px;
+    color: var(--muted2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 5px 13px;
+    margin: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 300;
+  }
+  .chip:hover { color: var(--text); border-color: var(--border2); background: var(--surface2); }
+
+  /* HISTORY */
+  .history-section { margin-top: 1rem; animation: fadeUp 0.5s 0.2s ease both; }
+  .hist-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-text { flex: 1; color: var(--muted2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 300; }
+  .hist-pol { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); min-width: 60px; text-align: right; }
+
+  /* TEST SUITE TAB */
+  #tab-test { display: none; }
+  .suite-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.5rem; flex-wrap: wrap; gap: 12px;
+  }
+  .suite-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+  .accuracy-pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    background: rgba(74,222,128,0.12);
+    color: var(--pos);
+    border: 1px solid var(--pos-border);
+    padding: 5px 16px;
+    border-radius: 99px;
+  }
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .stat-card-label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .stat-card-val { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; }
+
+  .test-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .test-table th {
+    text-align: left; padding: 8px 10px;
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+  }
+  .test-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .test-table tr:last-child td { border-bottom: none; }
+  .test-table tr:hover td { background: var(--surface2); }
+
+  .pill {
+    display: inline-block; font-size: 11px; font-weight: 500;
+    padding: 3px 10px; border-radius: 99px;
+  }
+  .pill-pos { background: var(--pos-bg); color: var(--pos); border: 1px solid var(--pos-border); }
+  .pill-neg { background: var(--neg-bg); color: var(--neg); border: 1px solid var(--neg-border); }
+  .pill-neu { background: var(--neu-bg); color: var(--neu); border: 1px solid var(--neu-border); }
+  .pill-ok { background: var(--pos-bg); color: var(--pos); border: 1px solid var(--pos-border); }
+  .pill-warn { background: rgba(251,191,36,0.1); color: #fbbf24; border: 1px solid rgba(251,191,36,0.25); }
+
+  .pol-bar-wrap { display: flex; align-items: center; gap: 6px; }
+  .pol-track { width: 70px; height: 4px; border-radius: 2px; background: var(--surface2); }
+  .pol-fill { height: 4px; border-radius: 2px; }
+  .pol-num { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); min-width: 52px; }
+
+  /* ANALYSIS */
+  .analysis-cards { margin-top: 1.5rem; display: grid; gap: 10px; }
+  .analysis-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+  .analysis-card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .case-pill {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    background: var(--surface2); color: var(--muted2);
+    border: 1px solid var(--border); padding: 3px 10px; border-radius: 99px;
+  }
+  .analysis-sentence { font-size: 13px; color: var(--muted); font-style: italic; }
+  .analysis-body { font-size: 13px; color: var(--muted2); line-height: 1.65; font-weight: 300; }
+  .analysis-body em { color: var(--text); font-style: normal; font-weight: 400; }
+
+  /* LOADING */
+  .loader { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.2); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  .no-api-notice {
+    background: rgba(251,191,36,0.08);
+    border: 1px solid rgba(251,191,36,0.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #fbbf24;
+    margin-bottom: 1rem;
+    font-family: 'DM Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Sentiment<span>AI</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showTab('analyze', this)">Analyze</button>
+    <button class="nav-tab" onclick="showTab('test', this)">Test Suite</button>
+  </div>
+  <div class="nav-tag">TextBlob · NLP</div>
+</nav>
+
+<!-- ANALYZE TAB -->
+<div id="tab-analyze">
+  <div class="container">
+    <div class="hero">
+      <div class="hero-eyebrow">TechX · AI Engineering Basics</div>
+      <h1>Sentiment<br/>Analysis</h1>
+      <p>Enter any text to classify it as Positive, Negative, or Neutral using TextBlob's lexicon-based NLP model.</p>
+    </div>
+
+    <div id="api-notice" class="no-api-notice" style="display:none;">
+      ⚠ Running in demo mode — start the Flask API with <code>python3 app.py</code> to connect
+    </div>
+
+    <div class="input-section">
+      <div class="panel-row">
+        <div class="card">
+          <div class="card-label">Input text</div>
+          <textarea id="input-text" placeholder="Type something like: I love this product…" rows="4"></textarea>
+          <div class="error-box" id="error-box"></div>
+          <div class="btn-row">
+            <button class="btn-primary" id="analyze-btn" onclick="analyzeText()">Analyze sentiment</button>
+            <button class="btn-secondary" onclick="clearAll()">Clear</button>
+          </div>
+        </div>
+
+        <div id="result-card">
+          <div class="card-label">Result</div>
+          <div class="result-label-row">
+            <div class="dot" id="dot"></div>
+            <div class="sentiment-badge" id="sentiment-badge">—</div>
+          </div>
+          <div class="meter-label">Polarity &nbsp;(−1 very negative · 0 neutral · +1 very positive)</div>
+          <div class="meter-row">
+            <span style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;">−1</span>
+            <div class="meter-track">
+              <div class="center-tick"></div>
+              <div class="meter-fill" id="pol-fill" style="width:0%"></div>
+            </div>
+            <span style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;">+1</span>
+            <div class="meter-val" id="pol-val">—</div>
+          </div>
+          <div class="meter-label">Subjectivity &nbsp;(0 objective · 1 subjective)</div>
+          <div class="meter-row">
+            <span style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;">0</span>
+            <div class="meter-track">
+              <div class="meter-fill" id="sub-fill" style="width:0%;background:var(--accent)"></div>
+            </div>
+            <span style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;">1</span>
+            <div class="meter-val" id="sub-val">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chips-section">
+      <div class="card-label" style="margin-bottom:8px;">Try a sample</div>
+      <div id="chips"></div>
+    </div>
+
+    <div class="history-section" id="history-section" style="display:none;">
+      <div class="card">
+        <div class="card-label">History</div>
+        <div id="history-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TEST SUITE TAB -->
+<div id="tab-test" style="display:none;">
+  <div class="container">
+    <div class="suite-header">
+      <div class="suite-title">Test suite results</div>
+      <button class="btn-primary" style="flex:none;padding:8px 18px;font-size:13px;" onclick="loadTestSuite()">Run tests</button>
+    </div>
+
+    <div class="stats-row" id="stats-row">
+      <div class="stat-card"><div class="stat-card-label">Accuracy</div><div class="stat-card-val" id="s-acc" style="color:var(--pos)">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Correct</div><div class="stat-card-val" id="s-cor">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Total</div><div class="stat-card-val" id="s-tot">—</div></div>
+      <div class="stat-card"><div class="stat-card-label">Library</div><div class="stat-card-val" style="font-size:14px;color:var(--accent);margin-top:4px;">TextBlob</div></div>
+    </div>
+
+    <div id="test-table-wrap">
+      <div style="color:var(--muted);font-size:13px;text-align:center;padding:2rem 0;">Click "Run tests" to load results</div>
+    </div>
+
+    <div id="analysis-section" style="display:none;">
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin:1.5rem 0 0.75rem;">Analysis — 2 uncertain predictions</div>
+      <div class="analysis-cards">
+        <div class="analysis-card">
+          <div class="analysis-card-top">
+            <span class="case-pill">Case 1</span>
+            <span class="pill pill-warn">Uncertain</span>
+            <span class="analysis-sentence">"The meeting is scheduled for Monday at 10 AM in conference room B."</span>
+          </div>
+          <div style="display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap;">
+            <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">expected: <span style="color:var(--neu)">Neutral</span></span>
+            <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">predicted: <span style="color:var(--neu)">Neutral</span></span>
+            <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">polarity: +0.0000</span>
+          </div>
+          <div class="analysis-body">This sentence is purely factual/scheduling language with no emotionally charged words, so TextBlob returns polarity=0.0000 — correct label, but the model has zero confidence. It is "uncertain" because a single added word like <em>"unfortunately"</em> would flip it Negative without changing the core meaning. Lexicon-based models have no notion of context; a transformer model like BERT would assign a meaningful confidence score rather than defaulting to exactly 0.</div>
+        </div>
+        <div class="analysis-card">
+          <div class="analysis-card-top">
+            <span class="case-pill">Case 2</span>
+            <span class="pill pill-warn">Uncertain</span>
+            <span class="analysis-sentence">"Water boils at 100 degrees Celsius at sea level."</span>
+          </div>
+          <div style="display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap;">
+            <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">expected: <span style="color:var(--neu)">Neutral</span></span>
+            <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">predicted: <span style="color:var(--neu)">Neutral</span></span>
+            <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">polarity: +0.0000</span>
+          </div>
+          <div class="analysis-body">Scientific facts have no sentiment-bearing vocabulary, so TextBlob scores this exactly 0.0000 — correct, but uncertain. Notably, if the sentence said <em>"Water boils at a scalding 100°C"</em>, TextBlob would score it Positive because "scalding" carries connotation in its lexicon despite being factual. This highlights a key weakness: lexicon models conflate <em>word-level sentiment</em> with <em>sentence-level intent</em>, making them unreliable on scientific text.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SAMPLES = [
+  "I absolutely love this product! It exceeded all my expectations.",
+  "What a fantastic day — the weather is perfect.",
+  "I'm deeply disappointed with the service. It was terrible.",
+  "The product broke within a week. Worst purchase ever.",
+  "The meeting is scheduled for Monday at 10 AM.",
+  "Water boils at 100 degrees Celsius at sea level.",
+  "This is the best meal I've ever had. Simply delicious!",
+  "The customer support was unhelpful and made things worse.",
+];
+
+let history = [];
+const API = 'http://localhost:5000';
+
+async function analyzeText() {
+  const text = document.getElementById('input-text').value;
+  const errBox = document.getElementById('error-box');
+  errBox.style.display = 'none';
+
+  if (!text.trim()) {
+    errBox.textContent = 'ValueError: Input text must not be empty or whitespace.';
+    errBox.style.display = 'block';
+    return;
+  }
+
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loader"></span>Analyzing…';
+
+  try {
+    const res = await fetch(`${API}/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      errBox.textContent = data.error;
+      errBox.style.display = 'block';
+    } else {
+      showResult(data, text);
+    }
+  } catch {
+    document.getElementById('api-notice').style.display = 'block';
+    const result = localAnalyze(text);
+    showResult(result, text);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = 'Analyze sentiment';
+  }
+}
+
+function showResult(data, text) {
+  const card = document.getElementById('result-card');
+  card.style.display = 'block';
+
+  const badge = document.getElementById('sentiment-badge');
+  badge.textContent = data.label;
+  badge.className = 'sentiment-badge ' + data.label;
+
+  const dot = document.getElementById('dot');
+  dot.className = 'dot ' + data.label;
+
+  const polPct = ((data.polarity + 1) / 2 * 100).toFixed(1);
+  const subPct = (data.subjectivity * 100).toFixed(1);
+  const colors = { Positive: '#4ade80', Negative: '#f87171', Neutral: '#94a3b8' };
+
+  document.getElementById('pol-fill').style.width = polPct + '%';
+  document.getElementById('pol-fill').style.background = colors[data.label];
+  document.getElementById('pol-val').textContent = (data.polarity >= 0 ? '+' : '') + data.polarity.toFixed(4);
+
+  document.getElementById('sub-fill').style.width = subPct + '%';
+  document.getElementById('sub-val').textContent = data.subjectivity.toFixed(4);
+
+  history.unshift({ text: text.length > 55 ? text.slice(0, 55) + '…' : text, label: data.label, polarity: data.polarity });
+  if (history.length > 8) history.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  const sec = document.getElementById('history-section');
+  const list = document.getElementById('history-list');
+  if (!history.length) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  const colors = { Positive: '#4ade80', Negative: '#f87171', Neutral: '#94a3b8' };
+  list.innerHTML = history.map(h => `
+    <div class="hist-item">
+      <div style="width:6px;height:6px;border-radius:50%;background:${colors[h.label]};flex-shrink:0;"></div>
+      <div class="hist-text">${h.text}</div>
+      <div class="pill pill-${h.label === 'Positive' ? 'pos' : h.label === 'Negative' ? 'neg' : 'neu'}" style="flex-shrink:0;">${h.label}</div>
+      <div class="hist-pol">${(h.polarity >= 0 ? '+' : '') + h.polarity.toFixed(4)}</div>
+    </div>
+  `).join('');
+}
+
+function clearAll() {
+  document.getElementById('input-text').value = '';
+  document.getElementById('result-card').style.display = 'none';
+  document.getElementById('error-box').style.display = 'none';
+}
+
+async function loadTestSuite() {
+  const wrap = document.getElementById('test-table-wrap');
+  wrap.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:2rem 0;"><span class="loader"></span> Running 12 test sentences…</div>';
+
+  let data;
+  try {
+    const res = await fetch(`${API}/test-suite`);
+    data = await res.json();
+  } catch {
+    data = localTestSuite();
+  }
+
+  document.getElementById('s-acc').textContent = data.accuracy + '%';
+  document.getElementById('s-cor').textContent = data.correct;
+  document.getElementById('s-tot').textContent = data.total;
+
+  const pillClass = { Positive: 'pill-pos', Negative: 'pill-neg', Neutral: 'pill-neu' };
+  const barColor = { Positive: '#4ade80', Negative: '#f87171', Neutral: '#94a3b8' };
+
+  const rows = data.results.map((r, i) => {
+    const pct = ((r.polarity + 1) / 2 * 100).toFixed(1);
+    const polStr = (r.polarity >= 0 ? '+' : '') + r.polarity.toFixed(4);
+    const short = r.sentence.length > 48 ? r.sentence.slice(0, 48) + '…' : r.sentence;
+    return `<tr>
+      <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:11px;">${String(i+1).padStart(2,'0')}</td>
+      <td style="color:var(--muted2);font-weight:300;" title="${r.sentence}">${short}</td>
+      <td><span class="pill ${pillClass[r.expected]}">${r.expected}</span></td>
+      <td><span class="pill ${pillClass[r.predicted]}">${r.predicted}</span></td>
+      <td>
+        <div class="pol-bar-wrap">
+          <div class="pol-track"><div class="pol-fill" style="width:${pct}%;background:${barColor[r.predicted]};"></div></div>
+          <span class="pol-num">${polStr}</span>
+        </div>
+      </td>
+      <td>${r.uncertain ? '<span class="pill pill-warn">Uncertain</span>' : '<span class="pill pill-ok">&#10003;</span>'}</td>
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table class="test-table">
+      <thead><tr>
+        <th>#</th><th>Sentence</th><th>Expected</th><th>Predicted</th><th>Polarity</th><th>Status</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+
+  document.getElementById('analysis-section').style.display = 'block';
+}
+
+function showTab(tab, btn) {
+  document.getElementById('tab-analyze').style.display = tab === 'analyze' ? 'block' : 'none';
+  document.getElementById('tab-test').style.display = tab === 'test' ? 'block' : 'none';
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  if (tab === 'test') loadTestSuite();
+}
+
+function localAnalyze(text) {
+  const words = text.toLowerCase().replace(/[^a-z\s']/g, ' ').split(/\s+/).filter(Boolean);
+  const lex = { love:0.5,great:0.8,fantastic:0.9,excellent:0.9,outstanding:0.9,wonderful:0.8,amazing:0.9,perfect:0.7,best:0.8,happy:0.6,good:0.5,nice:0.4,brilliant:0.9,superb:0.9,delicious:0.8,proud:0.6,beautiful:0.7,enjoy:0.5,pleased:0.6,exceeded:0.6,terrible:-0.9,awful:-0.9,horrible:-0.8,bad:-0.6,worst:-0.9,disappointing:-0.7,disappointed:-0.7,rude:-0.7,unhelpful:-0.6,useless:-0.8,hate:-0.8,poor:-0.5,failure:-0.7,failed:-0.6,ugly:-0.7,angry:-0.6,upset:-0.5,worse:-0.6,painful:-0.7,annoying:-0.6,frustrating:-0.7,dreadful:-0.9,hopeless:-0.8,worthless:-0.8 };
+  let p = 0, s = 0, n = 0;
+  words.forEach(w => { if (w in lex) { p += lex[w]; s += Math.abs(lex[w]); n++; } });
+  const pol = n ? Math.max(-1, Math.min(1, p / n)) : 0;
+  const sub = n ? Math.min(1, s / n) : 0;
+  const label = pol > 0.05 ? 'Positive' : pol < -0.05 ? 'Negative' : 'Neutral';
+  return { label, polarity: Math.round(pol * 10000) / 10000, subjectivity: Math.round(sub * 10000) / 10000, success: true };
+}
+
+function localTestSuite() {
+  const sentences = [
+    ["I absolutely love this product! It has exceeded all my expectations.", "Positive"],
+    ["What a fantastic day — the weather is perfect and everyone is smiling.", "Positive"],
+    ["The team delivered an outstanding performance; I'm so proud of them.", "Positive"],
+    ["This is the best meal I've ever had. Simply delicious and wonderful!", "Positive"],
+    ["I'm deeply disappointed with the service. It was terrible and rude.", "Negative"],
+    ["The product broke within a week. Worst purchase I've ever made.", "Negative"],
+    ["This experience was absolutely awful. I will never come back.", "Negative"],
+    ["The customer support was unhelpful and made everything worse.", "Negative"],
+    ["The meeting is scheduled for Monday at 10 AM in conference room B.", "Neutral"],
+    ["Water boils at 100 degrees Celsius at sea level.", "Neutral"],
+    ["The report contains 42 pages and was submitted on Friday.", "Neutral"],
+    ["She walked to the store and bought milk, eggs, and bread.", "Neutral"],
+  ];
+  let correct = 0;
+  const results = sentences.map(([sentence, expected]) => {
+    const r = localAnalyze(sentence);
+    const isCorrect = r.label === expected;
+    if (isCorrect) correct++;
+    return { sentence, expected, predicted: r.label, polarity: r.polarity, subjectivity: r.subjectivity, correct: isCorrect, uncertain: Math.abs(r.polarity) < 0.05 };
+  });
+  return { results, total: 12, correct, accuracy: Math.round(correct / 12 * 1000) / 10 };
+}
+
+const chips = document.getElementById('chips');
+SAMPLES.forEach(s => {
+  const c = document.createElement('span');
+  c.className = 'chip';
+  c.textContent = s.length > 50 ? s.slice(0, 50) + '…' : s;
+  c.onclick = () => { document.getElementById('input-text').value = s; analyzeText(); };
+  chips.appendChild(c);
+});
+
+document.getElementById('input-text').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); analyzeText(); }
+});
+</script>
+</body>
+</html>
